@@ -1,0 +1,107 @@
+# workshop.yaml
+version: 1
+
+metadata:
+  title: "Systems Programming in C++ & Python"
+  description: "Hands-on workshop covering memory management, IPC, and automated testing."
+  authors:
+    - "Jane Doe <jane@example.com>"
+  # Checked by `make verify` on the attendee's host machine
+  prerequisites:
+    tools:
+      - name: docker
+        min_version: "24.0.0"
+      - name: git
+        min_version: "2.30.0"
+    # Optional host checks if not running purely inside Docker
+    env_vars: []
+
+environment:
+  # Selects from templates in .workshop/dockerfiles/ (e.g., python, cpp, mixed, ubuntu-base)
+  dockerfile_template: "mixed"
+  base_image: "ubuntu:24.04"
+  # Injected into the selected Dockerfile template during scaffold
+  dependencies:
+    apt:
+      - build-essential
+      - cmake
+      - valgrind
+    pip:
+      - pytest
+      - numpy
+  # Configures `make lint` for attendees and CI
+  linters:
+    python:
+      enabled: true
+      tool: "ruff"
+      args: ["check", "."]
+    cpp:
+      enabled: true
+      tool: "cpplint"
+      args: ["--recursive", "src/"]
+    dockerfile:
+      enabled: true
+      tool: "hadolint"
+      args: ["Dockerfile"]
+
+structure:
+  # Copied into every generated exercise directory (unless excluded per-exercise)
+  common_dir: ".workshop/commonfiles"
+  # Directory naming pattern: "01-intro", "02-memory-leaks", etc.
+  exercise_dir_format: "{index:02d}-{id}"
+  # Stripped automatically when running `make publish` / `make build-attendee`
+  solution_markers:
+    start: "SOLUTION_START"
+    end: "SOLUTION_END"
+
+# Ordered list: generator assigns 01, 02, 03... automatically based on array order
+exercises:
+  - id: "setup-check"
+    title: "Environment & Build Sanity Check"
+    summary: "Verify compiler, Python runtime, and linter setup."
+    # Optional: override or add files/folders specific to this exercise
+    extra_files:
+      - path: "data/sample_input.txt"
+        content: "hello workshop\n"
+    checker:
+      enabled: false
+
+  - id: "memory-allocator"
+    title: "Custom Arena Allocator"
+    summary: "Implement a fixed-block arena allocator in C++."
+    # Exclude specific files from common_dir if not relevant here
+    exclude_common:
+      - "main.py"
+    extra_dirs:
+      - "src"
+      - "include"
+      - "tests"
+    extra_files:
+      - path: "src/arena.cpp"
+        template: ".workshop/templates/arena_starter.cpp"
+    # Optional Phase 2 I/O reference checker configuration
+    checker:
+      enabled: true
+      command: "./build/arena_test"
+      timeout_sec: 5
+      cases:
+        - name: "basic_allocation"
+          input_file: "tests/case1.in"
+          expected_output_file: "tests/case1.out"
+        - name: "out_of_memory_handling"
+          stdin: "ALLOC 9999999\n"
+          expected_stdout: "ERR_OOM\n"
+
+  - id: "ipc-pipeline"
+    title: "Python-to-C++ Pipe Bridge"
+    summary: "Stream data from a Python producer to a C++ consumer."
+    extra_dirs:
+      - "producer"
+      - "consumer"
+    checker:
+      enabled: true
+      command: "python3 run_pipeline.py"
+      cases:
+        - name: "stream_100_items"
+          input_file: "tests/stream.in"
+          expected_output_file: "tests/stream.out"
