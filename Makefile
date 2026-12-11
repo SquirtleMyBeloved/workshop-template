@@ -27,3 +27,15 @@ build: Dockerfile
 
 shell:
 	docker run -it --rm -v "$(CURDIR):/workspace" $(IMAGE_NAME)
+
+inputs:
+	cd .workshop/engine && bash ./generate-inputs.sh
+
+reference:
+	cd .workshop/engine && bash ./generate-reference.sh
+
+check:
+	cd .workshop/engine && bash ./checker.sh
+
+src:
+	cd .workshop/engine && $(PYTHON) ./generate-src.py
