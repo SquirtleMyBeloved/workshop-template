@@ -222,3 +222,4 @@ exercises:
     assert (workspace / "02-alpha" / "notes.txt").read_text(
         encoding="utf-8"
     ) == "alpha-data"
+
