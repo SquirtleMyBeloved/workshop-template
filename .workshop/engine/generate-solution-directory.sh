@@ -5,3 +5,4 @@ for dir in ../../exercises/*; do
 		cp -R "$dir"/src/ "$dir"/solution/
 	fi
 done
+

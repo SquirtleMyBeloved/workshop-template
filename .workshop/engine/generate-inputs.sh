@@ -11,3 +11,4 @@ for dir in ../../exercises/*; do
 		fi
 	fi
 done
+
