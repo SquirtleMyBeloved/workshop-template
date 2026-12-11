@@ -16,7 +16,8 @@ Declarative template repository for building containerized coding workshops from
    ```bash
    make scaffold
    ```
-4. Build and enter the workshop container:
+4. Generate the input files, src folders, reference files
+5. Build and enter the workshop container:
    ```bash
    make build && make shell
    ```
@@ -39,3 +40,4 @@ Declarative template repository for building containerized coding workshops from
 
 <!-- WORKSHOP_EXERCISES_START -->
 <!-- WORKSHOP_EXERCISES_END -->
+
