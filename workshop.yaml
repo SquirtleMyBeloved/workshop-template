@@ -47,3 +47,4 @@ exercises:
     extra_files:
       - path: "producer/producer.py"
         content: "# TODO: Implement producer\n"
+

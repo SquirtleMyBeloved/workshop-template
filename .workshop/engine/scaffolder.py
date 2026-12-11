@@ -247,3 +247,4 @@ def update(repo_root: Path, config: dict, *, force: bool = False) -> None:
     print(
         f"Updated {dockerfile.name}, synced {len(dirs)} exercises{rename_msg}, and refreshed {readme.name}."
     )
+

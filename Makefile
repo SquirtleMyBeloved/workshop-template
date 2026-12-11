@@ -27,3 +27,4 @@ build: Dockerfile
 
 shell:
 	docker run -it --rm -v "$(CURDIR):/workspace" $(IMAGE_NAME)
+

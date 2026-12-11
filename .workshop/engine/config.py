@@ -200,3 +200,4 @@ if __name__ == "__main__":
     print(
         f"OK: Loaded '{cfg['metadata']['title']}' ({len(cfg['exercises'])} exercises)"
     )
+

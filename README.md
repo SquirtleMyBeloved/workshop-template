@@ -39,3 +39,4 @@ Declarative template repository for building containerized coding workshops from
 
 <!-- WORKSHOP_EXERCISES_START -->
 <!-- WORKSHOP_EXERCISES_END -->
+
