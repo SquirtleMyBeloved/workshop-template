@@ -20,11 +20,9 @@ def workspace(tmp_path: Path) -> Path:
     dst_dockerfiles.mkdir(parents=True)
     shutil.copy(src_template, dst_dockerfiles / "mixed.Dockerfile")
 
-    src_makefile = repo_root / ".workshop" / "commonfiles" / "Makefile"
     dst_common = tmp_path / ".workshop" / "commonfiles"
     dst_common.mkdir(parents=True)
-    if src_makefile.is_file():
-        shutil.copy(src_makefile, dst_common / "Makefile")
+    (dst_common / "Makefile").write_text("all:\n\t@true\n", encoding="utf-8")
     (dst_common / ".gitkeep").write_text("", encoding="utf-8")
 
     return tmp_path
