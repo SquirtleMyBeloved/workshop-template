@@ -1,0 +1,29 @@
+PYTHON ?= python3
+CLI := .workshop/engine/cli.py
+CONFIG ?= workshop.yaml
+IMAGE_NAME ?= workshop-env
+
+.PHONY: help scaffold update validate build shell
+
+help:
+	@echo "Available targets:"
+	@echo "  make scaffold   Generate Dockerfile, exercise folders, and README index"
+	@echo "  make update     Sync Dockerfile, exercises, and README with $(CONFIG)"
+	@echo "  make validate   Validate $(CONFIG) without generating files"
+	@echo "  make build      Build the workshop Docker image ($(IMAGE_NAME))"
+	@echo "  make shell      Start an interactive container in /workspace"
+
+scaffold:
+	$(PYTHON) $(CLI) scaffold --config $(CONFIG)
+
+update:
+	$(PYTHON) $(CLI) update --config $(CONFIG)
+
+validate:
+	$(PYTHON) .workshop/engine/config.py
+
+build: Dockerfile
+	docker build -t $(IMAGE_NAME) .
+
+shell:
+	docker run -it --rm -v "$(CURDIR):/workspace" $(IMAGE_NAME)

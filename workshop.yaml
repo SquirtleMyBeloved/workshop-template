@@ -1,0 +1,49 @@
+metadata:
+  title: "Systems Programming in C++ & Python"
+  description: "Hands-on workshop covering memory management, IPC, and automated testing."
+
+environment:
+  dockerfile_template: "mixed"
+  base_image: "ubuntu:24.04"
+  dependencies:
+    apt:
+      - cmake
+      - valgrind
+    pip:
+      - pytest
+      - numpy
+
+exercises:
+  - id: "setup-check"
+    title: "Environment & Build Sanity Check"
+    summary: "Verify compiler, Python runtime, and tool setup."
+    extra_files:
+      - path: "main.c"
+        content: |
+          #include <stdio.h>
+
+          int main(void) {
+              printf("Hello, workshop!\n");
+              return 0;
+          }
+
+  - id: "memory-allocator"
+    title: "Custom Arena Allocator"
+    summary: "Implement a fixed-block arena allocator in C++."
+    extra_dirs:
+      - "src"
+      - "include"
+      - "tests"
+    extra_files:
+      - path: "src/arena.cpp"
+        content: "// TODO: Implement arena allocator\n"
+
+  - id: "ipc-pipeline"
+    title: "Python-to-C++ Pipe Bridge"
+    summary: "Stream data from a Python producer to a C++ consumer."
+    extra_dirs:
+      - "producer"
+      - "consumer"
+    extra_files:
+      - path: "producer/producer.py"
+        content: "# TODO: Implement producer\n"

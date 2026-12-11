@@ -1,9 +1,71 @@
-import yaml
-from pathlib import Path
 import re
+from pathlib import Path
+
+import yaml
+
 
 class WorkshopError(Exception):
     """Expected user or configuration error (bad YAML, missing file, etc.)."""
+
+
+def _validate_str_list(items: object, field_name: str) -> list[str]:
+    if not isinstance(items, list) or not all(
+        isinstance(item, str) and item.strip() for item in items
+    ):
+        raise WorkshopError(f"'{field_name}' must be a list of non-empty strings.")
+    return items
+
+
+def _validate_extra_files(
+    items: object, field_name: str, repo_root: Path
+) -> list[dict]:
+    if not isinstance(items, list):
+        raise WorkshopError(f"'{field_name}' must be a list of file definitions.")
+
+    resolved_root = repo_root.resolve()
+    validated: list[dict] = []
+
+    for idx, entry in enumerate(items, start=1):
+        if not isinstance(entry, dict):
+            raise WorkshopError(f"'{field_name}[{idx}]' must be a mapping with 'path'.")
+
+        rel_path = entry.get("path")
+        if not isinstance(rel_path, str) or not rel_path.strip():
+            raise WorkshopError(
+                f"'{field_name}[{idx}].path' must be a non-empty string."
+            )
+
+        if Path(rel_path).is_absolute():
+            raise WorkshopError(
+                f"'{field_name}[{idx}].path' must be a relative path: '{rel_path}'"
+            )
+
+        has_content = "content" in entry
+        has_template = "template" in entry
+        if has_content and has_template:
+            raise WorkshopError(
+                f"'{field_name}[{idx}]' cannot specify both 'content' and 'template'."
+            )
+
+        if has_content and not isinstance(entry["content"], str):
+            raise WorkshopError(f"'{field_name}[{idx}].content' must be a string.")
+
+        if has_template:
+            tpl = entry["template"]
+            if not isinstance(tpl, str) or not tpl.strip():
+                raise WorkshopError(
+                    f"'{field_name}[{idx}].template' must be a non-empty string."
+                )
+            tpl_path = (repo_root / tpl).resolve()
+            if resolved_root not in tpl_path.parents or not tpl_path.is_file():
+                raise WorkshopError(
+                    f"'{field_name}[{idx}].template' not found inside repository: '{tpl}'"
+                )
+
+        validated.append(entry)
+
+    return validated
+
 
 def load_config(config_path: Path) -> dict:
     try:
@@ -15,83 +77,126 @@ def load_config(config_path: Path) -> dict:
         raise WorkshopError(f"Invalid YAML syntax in {config_path}:\n{err}")
 
     if not isinstance(data, dict):
-        raise WorkshopError(f"{config_path} is empty or does not contain a YAML mapping.")
+        raise WorkshopError(
+            f"{config_path} is empty or does not contain a YAML mapping."
+        )
 
     return data
 
+
 def validate_config(data: dict, repo_root: Path) -> dict:
-    #Check metadata field
     metadata = data.get("metadata")
     if not isinstance(metadata, dict):
-        raise WorkshopError(f"Metadata section is missing or empty in configuration file")
+        raise WorkshopError(
+            "Metadata section is missing or empty in configuration file."
+        )
 
-    for metadata_field in ["title", "description"]:
+    for metadata_field in ("title", "description"):
         value = metadata.get(metadata_field)
         if not isinstance(value, str) or not value.strip():
-            raise WorkshopError(f"'metadata.{metadata_field}' must be a non-empty string")
+            raise WorkshopError(
+                f"'metadata.{metadata_field}' must be a non-empty string."
+            )
 
-    #Check environment field
     environment = data.get("environment")
     if not isinstance(environment, dict):
-        raise WorkshopError(f"Environment section is missing or empty in configuration file")
+        raise WorkshopError(
+            "Environment section is missing or empty in configuration file."
+        )
 
     template_name = environment.get("dockerfile_template")
     if not isinstance(template_name, str) or not template_name.strip():
-        raise WorkshopError(f"'environment.dockerfile_template' must be a non-empty string")
+        raise WorkshopError(
+            "'environment.dockerfile_template' must be a non-empty string."
+        )
 
-    #Guard against path traversal
     if "/" in template_name or "\\" in template_name or ".." in template_name:
         raise WorkshopError(f"Invalid dockerfile_template name: '{template_name}'")
 
-    template_path = repo_root / ".workshop" / "dockerfiles" / f"{template_name}.Dockerfile"
+    template_path = (
+        repo_root / ".workshop" / "dockerfiles" / f"{template_name}.Dockerfile"
+    )
     if not template_path.is_file():
-        raise WorkshopError(f"Dockerfile template '{template_name}' not found at: {template_path}")
+        raise WorkshopError(
+            f"Dockerfile template '{template_name}' not found at: {template_path}"
+        )
 
-    #Check exercises field
+    base_image = environment.get("base_image", "ubuntu:24.04")
+    if not isinstance(base_image, str) or not base_image.strip():
+        raise WorkshopError("'environment.base_image' must be a non-empty string.")
+    environment["base_image"] = base_image
+
+    deps = environment.setdefault("dependencies", {})
+    if not isinstance(deps, dict):
+        raise WorkshopError("'environment.dependencies' must be a mapping.")
+    deps["apt"] = _validate_str_list(
+        deps.get("apt", []), "environment.dependencies.apt"
+    )
+    deps["pip"] = _validate_str_list(
+        deps.get("pip", []), "environment.dependencies.pip"
+    )
+
     exercises = data.get("exercises")
     if not isinstance(exercises, list) or len(exercises) == 0:
-        raise WorkshopError(f"Exercises section is missing or empty in configuration file")
+        raise WorkshopError(
+            "Exercises section is missing or empty in configuration file."
+        )
 
-    seen_ids = set()
+    seen_ids: set[str] = set()
 
     for i, ex in enumerate(exercises, start=1):
         if not isinstance(ex, dict):
-            raise WorkshopError(f"Exercise #{i} ({ex}) is missing or empty in configuration file")
+            raise WorkshopError(
+                f"Exercise #{i} is missing or empty in configuration file."
+            )
 
         ex_id = ex.get("id")
-        if not ex_id or not isinstance(ex_id, str):
+        if not isinstance(ex_id, str) or not ex_id.strip():
             raise WorkshopError(f"Exercise #{i} is missing a valid 'id' field.")
 
         if not re.match(r"^[a-z0-9-]+$", ex_id):
-            raise WorkshopError(f"Exercise #{i} id '{ex_id}' must contain only lowercase letters, numbers, and hyphens.")
+            raise WorkshopError(
+                f"Exercise #{i} id '{ex_id}' must contain only lowercase letters, numbers, and hyphens."
+            )
 
         if ex_id in seen_ids:
-            raise WorkshopError(f"Duplicate exercise id '{ex_id}' found at Exercise #{i}.")
-
+            raise WorkshopError(
+                f"Duplicate exercise id '{ex_id}' found at Exercise #{i}."
+            )
         seen_ids.add(ex_id)
 
-        if not ex.get("title"):
-            raise WorkshopError(f"Exercise #{i} ('{ex_id}') is missing a 'title' field.")
+        title = ex.get("title")
+        if not isinstance(title, str) or not title.strip():
+            raise WorkshopError(
+                f"Exercise #{i} ('{ex_id}') must have a non-empty string 'title'."
+            )
 
-    environment.setdefault("dependencies", {})
-    environment["dependencies"].setdefault("apt", [])
-    environment["dependencies"].setdefault("pip", [])
-    environment.setdefault("linters", {})
+        summary = ex.get("summary", "")
+        if not isinstance(summary, str):
+            raise WorkshopError(
+                f"Exercise #{i} ('{ex_id}') 'summary' must be a string."
+            )
+        ex["summary"] = summary
 
-    for ex in exercises:
-        ex.setdefault("extra_dir", [])
-        ex.setdefault("extra_files", [])
-        ex.setdefault("exclude_common", [])
+        ex["extra_dirs"] = _validate_str_list(
+            ex.get("extra_dirs", []), f"exercises[{i}].extra_dirs"
+        )
+        ex["extra_files"] = _validate_extra_files(
+            ex.get("extra_files", []), f"exercises[{i}].extra_files", repo_root
+        )
 
     return data
+
 
 def get_config(config_path: Path) -> dict:
     repo_root = config_path.resolve().parent
     raw_data = load_config(config_path)
     return validate_config(raw_data, repo_root)
 
+
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[2]
     cfg = get_config(root / "workshop.yaml")
-    print(f"OK: Loaded '{cfg['metadata']['title']}' ({len(cfg['exercises'])} exercises)")
-    
+    print(
+        f"OK: Loaded '{cfg['metadata']['title']}' ({len(cfg['exercises'])} exercises)"
+    )
