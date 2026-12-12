@@ -1,3 +1,6 @@
+#!/usr/bin/env python3
+
+import hashlib
 import re
 import shutil
 import sys
@@ -48,27 +51,51 @@ def build_dockerfile_content(repo_root: Path, config: dict) -> str:
     return content
 
 
+def _sha256_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def render_dockerfile(repo_root: Path, config: dict, *, force: bool = False) -> Path:
     output_path = repo_root / "Dockerfile"
+    hash_path = repo_root / ".workshop" / ".dockerfile.sha256"
     rendered = build_dockerfile_content(repo_root, config)
 
-    if output_path.exists():
+    if output_path.exists() and not force:
         existing = output_path.read_text(encoding="utf-8")
-        if existing != rendered and not force:
+        expected_hash = (
+            hash_path.read_text(encoding="utf-8").strip()
+            if hash_path.is_file()
+            else None
+        )
+
+        # If we have a recorded hash, only block when manual edits changed
+        # Dockerfile away from what we last generated.
+        if expected_hash is not None:
+            if _sha256_text(existing) != expected_hash and existing != rendered:
+                raise WorkshopError(
+                    "Dockerfile has local modifications; re-run with --force to overwrite."
+                )
+        elif existing != rendered:
             raise WorkshopError(
                 "Dockerfile has local modifications; re-run with --force to overwrite."
             )
 
     output_path.write_text(rendered, encoding="utf-8")
+    hash_path.parent.mkdir(parents=True, exist_ok=True)
+    hash_path.write_text(_sha256_text(rendered), encoding="utf-8")
     return output_path
 
 
 def _sync_reordered_dirs(repo_root: Path, config: dict) -> list[str]:
-    """Rename existing NN-<id> directories when exercises have been reordered."""
+    """Rename existing exercises/NN-<id> directories when exercises have been reordered."""
+    exercises_root = repo_root / "exercises"
+    if not exercises_root.is_dir():
+        return []
+
     pattern = re.compile(r"^\d{2}-([a-z0-9-]+)$")
     existing_by_id: dict[str, Path] = {}
 
-    for entry in repo_root.iterdir():
+    for entry in exercises_root.iterdir():
         if entry.is_dir():
             match = pattern.match(entry.name)
             if match:
@@ -77,7 +104,7 @@ def _sync_reordered_dirs(repo_root: Path, config: dict) -> list[str]:
     moves: list[tuple[Path, Path]] = []
     for idx, ex in enumerate(config["exercises"], start=1):
         ex_id = ex["id"]
-        target = repo_root / f"{idx:02d}-{ex_id}"
+        target = exercises_root / f"{idx:02d}-{ex_id}"
         current = existing_by_id.get(ex_id)
         if current and current != target and not target.exists():
             moves.append((current, target))
@@ -88,7 +115,7 @@ def _sync_reordered_dirs(repo_root: Path, config: dict) -> list[str]:
     staged: list[tuple[Path, Path, str]] = []
     token = uuid.uuid4().hex[:8]
     for src, dst in moves:
-        tmp = repo_root / f".tmp-rename-{token}-{src.name}"
+        tmp = exercises_root / f".tmp-rename-{token}-{src.name}"
         src.rename(tmp)
         staged.append((tmp, dst, src.name))
 
@@ -141,14 +168,17 @@ def scaffold_exercises(
     repo_root: Path, config: dict, *, force: bool = False
 ) -> list[Path]:
     created_dirs: list[Path] = []
-    resolved_root = repo_root.resolve()
+    exercises_root = (repo_root / "exercises").resolve()
+    exercises_root.mkdir(parents=True, exist_ok=True)
 
     for idx, ex in enumerate(config["exercises"], start=1):
         folder_name = f"{idx:02d}-{ex['id']}"
-        ex_dir = (repo_root / folder_name).resolve()
+        ex_dir = (exercises_root / folder_name).resolve()
 
-        if ex_dir.parent != resolved_root:
-            raise WorkshopError(f"Invalid exercise path escaped repo root: {ex_dir}")
+        if ex_dir.parent != exercises_root:
+            raise WorkshopError(
+                f"Invalid exercise path escaped exercises directory: {ex_dir}"
+            )
 
         ex_dir.mkdir(parents=True, exist_ok=True)
         created_dirs.append(ex_dir)
@@ -194,7 +224,7 @@ def update_root_readme(repo_root: Path, config: dict) -> Path:
         folder_name = f"{idx:02d}-{ex['id']}"
         title = _escape_md_cell(ex["title"])
         goal = _escape_md_cell(ex.get("summary", ""))
-        rows.append(f"| {idx:02d} | [{title}](./{folder_name}/) | {goal} |")
+        rows.append(f"| {idx:02d} | [{title}](./exercises/{folder_name}/) | {goal} |")
     rows.append(end_marker)
     index_block = "\n".join(rows)
 
