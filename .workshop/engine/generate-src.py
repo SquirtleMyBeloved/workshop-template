@@ -19,7 +19,6 @@ excluded_names = {"program"}
 
 start_re = re.compile(r"<!--\s*SOLUTION_START\s*-->")
 end_re = re.compile(r"<!--\s*SOLUTION_END\s*-->")
-solution_start_line = "//Solution starts here"
 
 
 def get_newline(line: str) -> str:
