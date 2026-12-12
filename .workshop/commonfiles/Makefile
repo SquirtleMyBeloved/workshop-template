@@ -34,8 +34,8 @@ ifeq ($(DETECTED_LANG),c)
 
 build: $(C_TARGET)
 
-$(C_TARGET): $(C_SRCS)
-	$(CC) $(CFLAGS) -o $@ $^
+$(C_TARGET): $(C_SRCS) $(wildcard *.h)
+	$(CC) $(CFLAGS) -o $@ $(C_SRCS)
 
 run: $(C_TARGET)
 	./$(C_TARGET)
@@ -49,8 +49,8 @@ ifeq ($(DETECTED_LANG),cpp)
 
 build: $(CXX_TARGET)
 
-$(CXX_TARGET): $(CXX_SRCS)
-	$(CXX) $(CXXFLAGS) -o $@ $^
+$(CXX_TARGET): $(CXX_SRCS) $(wildcard *.hpp)
+	$(CXX) $(CXXFLAGS) -o $@ $(CXX_SRCS)
 
 run: $(CXX_TARGET)
 	./$(CXX_TARGET)
