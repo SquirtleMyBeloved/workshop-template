@@ -7,6 +7,7 @@ environment:
   base_image: "ubuntu:24.04"
   dependencies:
     apt:
+      - rustc
       - cmake
       - valgrind
     pip:
@@ -35,8 +36,18 @@ exercises:
       - "include"
       - "tests"
     extra_files:
-      - path: "src/arena.cpp"
-        content: "// TODO: Implement arena allocator\n"
+      - path: "arena.cpp"
+        content: |
+          #include <iostream>
+
+          using namespaces std;
+
+          //Implement arena allocator
+
+          int main(void) {
+              cout<<"Hello, workshop!\n";
+              return 0;
+          }
 
   - id: "ipc-pipeline"
     title: "Python-to-C++ Pipe Bridge"
@@ -45,5 +56,5 @@ exercises:
       - "producer"
       - "consumer"
     extra_files:
-      - path: "producer/producer.py"
+      - path: "main.py"
         content: "# TODO: Implement producer\n"

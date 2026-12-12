@@ -33,13 +33,13 @@ shell:
 	docker run -it --rm -v "$(CURDIR):/workspace" $(IMAGE_NAME)
 
 inputs:
-	cd .workshop/engine && bash ./generate-inputs.sh
+	$(PYTHON) $(CLI) inputs --config $(CONFIG)
 
 reference:
-	cd .workshop/engine && bash ./generate-reference.sh
+	$(PYTHON) $(CLI) reference --config $(CONFIG)
 
 check:
-	cd .workshop/engine && bash ./checker.sh
+	$(PYTHON) $(CLI) check --config $(CONFIG)
 
 src:
-	cd .workshop/engine && $(PYTHON) ./generate-src.py
+	$(PYTHON) $(CLI) src --config $(CONFIG)

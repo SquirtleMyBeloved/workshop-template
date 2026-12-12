@@ -16,8 +16,23 @@ Declarative template repository for building containerized coding workshops from
    ```bash
    make scaffold
    ```
-4. Generate the input files, src folders, reference files
-5. Build and enter the workshop container:
+4. Generate the input files
+   ```bash
+   make input
+   ```
+5. Write and solve the exercises.
+   Note: -python and rust projects need a source file named 'main'.
+         -All source files should be in the root of the exercises directory.
+6. Generate solution and src directories. Create reference texts.
+   ```bash
+   make src
+   ```
+
+   ```bash
+   make reference
+   ```
+
+6. Build and enter the workshop container:
    ```bash
    make build && make shell
    ```
@@ -28,8 +43,18 @@ Declarative template repository for building containerized coding workshops from
 ├── workshop.yaml              # Declarative workshop specification
 ├── Dockerfile                 # Generated from .workshop/dockerfiles/<template>.Dockerfile
 ├── Makefile                   # Entry points (scaffold, update, build, shell)
-├── 01-<exercise-id>/          # Generated exercise directories (with commonfiles + extra_files)
-│   └── README.md
+├── exercises/                 # Generated exercise directories (with commonfiles + extra_files)
+│   ├── 01-<exercise-id>/
+│   │   ├── solution/
+│   │   └── src/
+│   └── 02-<exercise-id>/
+│       ├── solution/
+│       └── src/
+├── inputs/                    # Generated input directories
+│   ├── 01-<exercise-id>/
+│   │   └── input.txt
+│   └── 02-<exercise-id>/
+│       └── input.txt
 └── .workshop/
     ├── commonfiles/           # Shared starter files copied into every exercise
     ├── dockerfiles/           # Base Dockerfile templates (mixed.Dockerfile)
@@ -39,5 +64,9 @@ Declarative template repository for building containerized coding workshops from
 ## Exercises
 
 <!-- WORKSHOP_EXERCISES_START -->
+| # | Exercise | Goal |
+| :--- | :--- | :--- |
+| 01 | [Environment & Build Sanity Check](./exercises/01-setup-check/) | Verify compiler, Python runtime, and tool setup. |
+| 02 | [Custom Arena Allocator](./exercises/02-memory-allocator/) | Implement a fixed-block arena allocator in C++. |
+| 03 | [Python-to-C++ Pipe Bridge](./exercises/03-ipc-pipeline/) | Stream data from a Python producer to a C++ consumer. |
 <!-- WORKSHOP_EXERCISES_END -->
-
