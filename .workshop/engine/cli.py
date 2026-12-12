@@ -13,11 +13,14 @@ except ImportError:
 DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "workshop.yaml"
 ENGINE_DIR = Path(__file__).resolve().parent
 
+
 def _run_step(cmd: list[str], repo_root: Path) -> None:
     env = dict(**__import__("os").environ, WORKSHOP_REPO_ROOT=str(repo_root))
     result = subprocess.run(cmd, cwd=ENGINE_DIR, env=env, check=False)
     if result.returncode != 0:
-        raise WorkshopError(f"{' '.join(cmd)} failed with exit code {result.returncode}")
+        raise WorkshopError(
+            f"{' '.join(cmd)} failed with exit code {result.returncode}"
+        )
 
 
 def main() -> int:
