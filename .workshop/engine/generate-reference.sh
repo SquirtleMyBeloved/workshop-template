@@ -1,15 +1,23 @@
 #!/bin/bash
 
-set -euo pipefail
+set -uo pipefail
+shopt -s nullglob
 
-for dir in ../../exercises/*; do
+exercises=(../../exercises/*)
+if ((${#exercises[@]} == 0)); then
+	echo "No exercises found"
+	exit 1
+fi
 
-	mkdir -p ../../references/"$(basename $dir)"
+for dir in "${exercises[@]}"; do
 
-	for test in ../../inputs/"$(basename $dir)"/*; do
+	mkdir -p ../../references/"$(basename "$dir")"
+
+	for test in ../../inputs/"$(basename "$dir")"/*; do
 		if [[ -f "$test" ]]; then
-			make -C "$dir/solution/" -s run < "$test" > ../../references/"$(basename $dir)"/input.txt
+			if ! make -C "$dir/solution/" -s run < "$test" > ../../references/"$(basename "$dir")"/"$(basename "$test")"; then
+				echo "Failed generating reference for $(basename "$dir") ($(basename "$test"))"
+			fi
 		fi
 	done
 done
-

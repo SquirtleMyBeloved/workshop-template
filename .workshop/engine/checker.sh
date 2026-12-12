@@ -1,30 +1,47 @@
 #!/bin/bash
 
-set -euo pipefail
+set -uo pipefail
+shopt -s nullglob
+
+exercises=(../../exercises/*)
+if ((${#exercises[@]} == 0)); then
+	echo "No exercises found"
+	exit 1
+fi
 
 echo "----------------------------------------"
 echo "                checker                 "
 echo "----------------------------------------"
 
+failures=0
 
-for dir in ../../exercises/*; do
+for dir in "${exercises[@]}"; do
 
-	name=$(basename $dir)
+	name=$(basename "$dir")
 
 	echo "$name"
 
-	mkdir -p "../../outputs/$name"
+	mkdir -p "../../outputs/""$name"""
 
-	for test in "../../inputs/$name"/*; do
+	if ! make -C "$dir/src" -s build; then
+		echo " - BUILD FAIL"
+		failures=$((failures + 1))
+		continue
+	fi
+
+	for test in "../../inputs/""$name"""/*; do
 		if [[ -f "$test" ]]; then
-			make -C "$dir/src" -s run < "$test" > "../../outputs/$name/$(basename $test)"
+			make -C "$dir/src" -s run < "$test" > "../../outputs/$name/$(basename "$test")"
 
-			if diff -q "../../references/$name"/"$(basename $test)" "../../outputs/$name/$(basename $test)"; then
-				echo " - $(basename $test) - PASS" 
+			if diff -q "../../references/$name"/"$(basename "$test")" "../../outputs/$name/$(basename "$test")"; then
+				echo " - $(basename "$test") - PASS"
 			else
-				echo " - $(basename $test) - FAIL"
+				echo " - $(basename "$test") - FAIL"
+				failures=$((failures + 1))
 			fi
 		fi
 	done
 done
 
+echo "Failures: $failures"
+exit 0
