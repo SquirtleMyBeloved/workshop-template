@@ -24,7 +24,11 @@ exercises:
           #include <stdio.h>
 
           int main(void) {
+              <<!-- SOLUTION_START -->
+
               printf("Hello, workshop!\n");
+
+              <<!-- SOLUTION_END -->
               return 0;
           }
 
@@ -40,7 +44,7 @@ exercises:
         content: |
           #include <iostream>
 
-          using namespaces std;
+          using namespace std;
 
           //Implement arena allocator
 

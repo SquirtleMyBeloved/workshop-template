@@ -18,7 +18,7 @@ Declarative template repository for building containerized coding workshops from
    ```
 4. Generate the input files
    ```bash
-   make input
+   make inputs
    ```
 5. Write and solve the exercises.
    Note: -python and rust projects need a source file named 'main'.
@@ -28,11 +28,18 @@ Declarative template repository for building containerized coding workshops from
    make src
    ```
 
+   Note: src files are regenerated whenever 'make src' is run.
+
    ```bash
    make reference
    ```
 
-6. Build and enter the workshop container:
+7. Run the checker
+   ```bash
+   make check
+   ```
+
+8. Build and enter the workshop container:
    ```bash
    make build && make shell
    ```
