@@ -29,11 +29,21 @@ for dir in "${exercises[@]}"; do
 		continue
 	fi
 
+	tests=(../../inputs/"$name"/*)
+	if ((${tests[@]} == 0)); then
+		echo " - NO INPUTS"
+		failures=$((failures + 1))
+		continue
+	fi
+
 	for test in "../../inputs/""$name"""/*; do
 		if [[ -f "$test" ]]; then
 			make -C "$dir/src" -s run < "$test" > "../../outputs/$name/$(basename "$test")"
-
-			if diff -q "../../references/$name"/"$(basename "$test")" "../../outputs/$name/$(basename "$test")"; then
+			
+			if ! timeout "${CHECK_TIMEOUT:-10}" make -C "$dir/src" -s run < "$test" > "../../outputs/$name/$(basename "$test")"; then
+				[[ $? -eq 124 ]] && echo " - $(basename "$test") - TIMEOUT" || echo " - $(basename "$test") - RUNTIME ERROR"
+				failures=$((failures + 1))
+			elif diff -q "../../references/$name"/"$(basename "$test")" "../../outputs/$name/$(basename "$test")"; then
 				echo " - $(basename "$test") - PASS"
 			else
 				echo " - $(basename "$test") - FAIL"
@@ -44,4 +54,4 @@ for dir in "${exercises[@]}"; do
 done
 
 echo "Failures: $failures"
-exit 0
+exit $((failures > 0))
