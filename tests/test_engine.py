@@ -127,7 +127,7 @@ exercises:
     assert "{{APT_PACKAGES}}" not in dockerfile
     assert "pip3 install" not in dockerfile
 
-    ex_dir = workspace / "01-intro"
+    ex_dir = workspace / "exercises" / "01-intro"
     assert (ex_dir / "Makefile").is_file()
     assert not (ex_dir / ".gitkeep").exists()
     assert (ex_dir / "src" / "main.c").read_text(encoding="utf-8") == (
@@ -147,7 +147,10 @@ exercises:
 
     root_readme = (workspace / "README.md").read_text(encoding="utf-8")
     assert "# Custom Header" in root_readme
-    assert r"| 01 | [Intro \| Setup](./01-intro/) | First \| step |" in root_readme
+    assert (
+        r"| 01 | [Intro \| Setup](./exercises/01-intro/) | First \| step |"
+        in root_readme
+    )
 
 
 def test_dockerfile_overwrite_requires_force(workspace: Path) -> None:
@@ -196,8 +199,12 @@ exercises:
         encoding="utf-8",
     )
     scaffold(workspace, get_config(cfg_file))
-    (workspace / "01-alpha" / "notes.txt").write_text("alpha-data", encoding="utf-8")
-    (workspace / "02-beta" / "notes.txt").write_text("beta-data", encoding="utf-8")
+    (workspace / "exercises" / "01-alpha" / "notes.txt").write_text(
+        "alpha-data", encoding="utf-8"
+    )
+    (workspace / "exercises" / "02-beta" / "notes.txt").write_text(
+        "beta-data", encoding="utf-8"
+    )
 
     cfg_file.write_text(
         """
@@ -216,9 +223,9 @@ exercises:
     )
     update(workspace, get_config(cfg_file))
 
-    assert (workspace / "01-beta" / "notes.txt").read_text(
+    assert (workspace / "exercises" / "01-beta" / "notes.txt").read_text(
         encoding="utf-8"
     ) == "beta-data"
-    assert (workspace / "02-alpha" / "notes.txt").read_text(
+    assert (workspace / "exercises" / "02-alpha" / "notes.txt").read_text(
         encoding="utf-8"
     ) == "alpha-data"
